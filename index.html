@@ -1,0 +1,1167 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>מחשבון הצעת מחיר - גזיבו ממותג</title>
+    <style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #f5f5f7;
+    color: #1c1c1e;
+    padding-bottom: 96px;
+}
+
+header {
+    background: #1c1c1e;
+    color: #fff;
+    padding: 18px 24px;
+    text-align: center;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #f5f5f7;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 12px 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+
+.search-box {
+    position: relative;
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+.search-box input {
+    width: 100%;
+    height: 44px;
+    padding: 0 44px 0 14px;
+    border: 1px solid #cbd5e0;
+    border-radius: 10px;
+    font-size: 16px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+.search-box input:focus {
+    outline: none;
+    border-color: #2c5282;
+    box-shadow: 0 0 0 3px rgba(44, 82, 130, 0.15);
+}
+
+.search-box #clear-search {
+    position: absolute;
+    inset-inline-start: 8px;
+    top: 6px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: #edf2f7;
+    color: #4a5568;
+    border-radius: 50%;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+.search-box #clear-search:hover { background: #cbd5e0; }
+
+.category-nav {
+    max-width: 1100px;
+    margin: 10px auto 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.category-nav a {
+    display: inline-block;
+    padding: 6px 12px;
+    background: #fff;
+    border: 1px solid #cbd5e0;
+    border-radius: 999px;
+    color: #2c5282;
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+}
+.category-nav a:hover {
+    background: #2c5282;
+    color: #fff;
+    border-color: #2c5282;
+}
+
+.category-nav .count {
+    color: #718096;
+    margin-inline-start: 4px;
+    font-size: 11px;
+}
+.category-nav a:hover .count { color: #cbd5e0; }
+
+main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px 16px;
+}
+
+.loading, .error, .no-results {
+    text-align: center;
+    padding: 32px;
+    font-size: 18px;
+}
+
+.no-results {
+    color: #718096;
+    background: #fff;
+    border-radius: 10px;
+    margin: 20px 0;
+}
+
+.error {
+    color: #b00020;
+    background: #fff;
+    border: 1px solid #b00020;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    text-align: right;
+    direction: ltr;
+}
+
+.category {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    margin-bottom: 14px;
+    overflow: hidden;
+    scroll-margin-top: 130px;
+}
+
+.category[hidden] { display: none; }
+
+.category h2 {
+    margin: 0;
+    padding: 14px 18px;
+    background: #2c5282;
+    color: #fff;
+    font-size: 17px;
+    cursor: pointer;
+    user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.category h2:hover { background: #2a4a73; }
+
+.category h2 .toggle {
+    font-size: 18px;
+    transition: transform 0.2s;
+}
+
+.category.collapsed h2 .toggle {
+    transform: rotate(-90deg);
+}
+
+.category .items-wrap {
+    overflow: hidden;
+}
+
+.category.collapsed .items-wrap {
+    display: none;
+}
+
+.item {
+    display: grid;
+    grid-template-columns: 110px 1fr 120px 130px;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    border-top: 1px solid #eee;
+}
+
+.item:first-of-type { border-top: none; }
+.item[hidden] { display: none; }
+
+.item-image {
+    width: 100px;
+    height: 100px;
+    border-radius: 8px;
+    background: #f0f2f5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.item-image.clickable {
+    cursor: zoom-in;
+    transition: transform 0.15s ease;
+}
+.item-image.clickable:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.item-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #fff;
+}
+
+.item-image.placeholder {
+    color: #a0aec0;
+    font-size: 28px;
+}
+
+.item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.item-name {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.item-desc {
+    font-size: 13px;
+    color: #555;
+    line-height: 1.5;
+    white-space: pre-line;
+}
+
+.item-link {
+    font-size: 12px;
+    color: #2c5282;
+    text-decoration: none;
+    margin-top: 2px;
+}
+.item-link:hover { text-decoration: underline; }
+
+.item-price {
+    color: #1c1c1e;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+}
+
+.qty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.qty button {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #cbd5e0;
+    background: #fff;
+    border-radius: 6px;
+    font-size: 18px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.qty button:hover { background: #edf2f7; }
+
+.qty input {
+    width: 50px;
+    height: 32px;
+    text-align: center;
+    border: 1px solid #cbd5e0;
+    border-radius: 6px;
+    font-size: 16px;
+    -moz-appearance: textfield;
+}
+.qty input::-webkit-outer-spin-button,
+.qty input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+mark.search-hit {
+    background: #fef3c7;
+    color: inherit;
+    padding: 0 2px;
+    border-radius: 3px;
+}
+
+footer {
+    position: fixed;
+    bottom: 0;
+    inset-inline: 0;
+    background: #fff;
+    border-top: 1px solid #ddd;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+    z-index: 60;
+}
+
+#reset {
+    padding: 10px 20px;
+    border: 1px solid #cbd5e0;
+    background: #fff;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+}
+#reset:hover { background: #f5f5f7; }
+
+.total {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+}
+.total-label {
+    font-size: 16px;
+    color: #555;
+}
+.total-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #2c5282;
+}
+
+.lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 40px;
+    cursor: zoom-out;
+}
+
+.lightbox[hidden] { display: none; }
+
+.lightbox-image {
+    max-width: 90vw;
+    max-height: 80vh;
+    object-fit: contain;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.lightbox-caption {
+    color: #fff;
+    font-size: 16px;
+    margin-top: 16px;
+    text-align: center;
+    max-width: 90vw;
+}
+
+.lightbox-close {
+    position: absolute;
+    top: 20px;
+    inset-inline-end: 20px;
+    width: 44px;
+    height: 44px;
+    border: none;
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    font-size: 32px;
+    line-height: 1;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.lightbox-close:hover { background: rgba(255, 255, 255, 0.3); }
+
+@media (max-width: 700px) {
+    .item {
+        grid-template-columns: 80px 1fr;
+        grid-template-areas:
+            "image info"
+            "image info"
+            "price qty";
+        gap: 10px;
+    }
+    .item-image { grid-area: image; width: 80px; height: 80px; }
+    .item-info { grid-area: info; }
+    .item-price { grid-area: price; text-align: right; }
+    .qty { grid-area: qty; justify-content: flex-end; }
+    header h1 { font-size: 18px; }
+    .total-value { font-size: 22px; }
+    .category h2 { font-size: 15px; padding: 12px 14px; }
+    .category { scroll-margin-top: 200px; }
+}
+
+    </style>
+</head>
+<body>
+    <header>
+        <h1>מחשבון הצעת מחיר - גזיבו ממותג</h1>
+    </header>
+
+    <div class="toolbar">
+        <div class="search-box">
+            <input type="search" id="search" placeholder="🔍 חפש מוצר (שם או תיאור)..." autocomplete="off">
+            <button type="button" id="clear-search" title="נקה חיפוש" hidden>×</button>
+        </div>
+        <nav class="category-nav" id="category-nav" aria-label="ניווט קטגוריות"></nav>
+    </div>
+
+    <main id="catalog">
+        <p class="loading">טוען קטלוג…</p>
+    </main>
+
+    <footer>
+        <button type="button" id="reset">אפס הכל</button>
+        <div class="total">
+            <span class="total-label">סה"כ:</span>
+            <span class="total-value" id="total">0 ₪</span>
+        </div>
+    </footer>
+
+    <div id="lightbox" class="lightbox" hidden>
+        <button type="button" class="lightbox-close" aria-label="סגור">×</button>
+        <img class="lightbox-image" alt="">
+        <div class="lightbox-caption"></div>
+    </div>
+
+    <script>
+window.CATALOG = {
+  "currency": "₪",
+  "categories": [
+    {
+      "name": "חבילות מלאות (גזיבו + מיתוג) - מומלצות לפי הסטטיסטיקה",
+      "items": [
+        {
+          "id": "pkg-bundle-full",
+          "name": "חבילה מלאה ⭐ הנמכרת ביותר",
+          "description": "כולל:\n• 1× גזיבו אקספרס 3×3 - 1,100 ₪\n• 4× סובלימציה דופן תחתונה - 4×160 = 640 ₪\n• 1× סובלימציה משולש גג - 300 ₪\n• 1× מיתוג גב אחורי - 350 ₪\n• 4× מיתוג דפנות צד - 4×350 = 1,400 ₪\nסה\"כ: 3,790 ₪ לפני מע\"מ",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/superparm-G5.jpg",
+          "price": 3790
+        },
+        {
+          "id": "pkg-bundle-standard",
+          "name": "חבילה סטנדרטית",
+          "description": "כולל:\n• 1× גזיבו אקספרס 3×3 - 1,100 ₪\n• 4× סובלימציה דופן תחתונה - 4×160 = 640 ₪\n• 1× סובלימציה משולש גג - 300 ₪\nסה\"כ: 2,040 ₪ לפני מע\"מ",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/jeep-G5.jpg",
+          "price": 2040
+        },
+        {
+          "id": "pkg-bundle-logo",
+          "name": "חבילת לוגו",
+          "description": "כולל:\n• 1× גזיבו אקספרס 3×3 - 1,100 ₪\n• 4× סובלימציה לוגו על דופן תחתונה - 4×160 = 640 ₪\n\nללא משולש גג, ללא דפנות.\nסה\"כ: 1,740 ₪ לפני מע\"מ",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/Gazebo-with-separate-valance-1000x1333.jpg",
+          "price": 1740
+        }
+      ]
+    },
+    {
+      "name": "חבילות מיתוג בלבד (לגזיבו קיים)",
+      "items": [
+        {
+          "id": "pkg-branding-logo",
+          "name": "מיתוג לוגו - דפנות תחתונות (4 דפנות)",
+          "description": "כולל:\n• 4× סובלימציה דופן תחתונה גגון - 4×160 = 640 ₪\nסה\"כ: 640 ₪ לפני מע\"מ\n\nללא גזיבו.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/Gazebo-with-separate-valance-1000x1333.jpg",
+          "price": 640
+        },
+        {
+          "id": "pkg-branding-standard",
+          "name": "מיתוג סטנדרטי - לוגו + משולש גג",
+          "description": "כולל:\n• 4× סובלימציה דופן תחתונה (18×90 ס\"מ לדופן) - 4×160 = 640 ₪\n• 1× סובלימציה משולש גג (3.0×2.0 מ') - 300 ₪\nסה\"כ: 940 ₪ לפני מע\"מ\n\nללא גזיבו.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/lapierre.jpg",
+          "price": 940
+        },
+        {
+          "id": "pkg-branding-full",
+          "name": "מיתוג מלא - לוגו + משולש + גב + 4 דפנות צד",
+          "description": "כולל:\n• 4× סובלימציה דופן תחתונה - 4×160 = 640 ₪\n• 1× סובלימציה משולש גג - 300 ₪\n• 1× מיתוג גב אחורי (3.0×2.1 מ', בד סאטן/דיגיטלי) - 350 ₪\n• 4× מיתוג דופן צד (3.0×2.1 מ' לדופן) - 4×350 = 1,400 ₪\nסה\"כ: 2,690 ₪ לפני מע\"מ\n\nללא גזיבו.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/sport-G8.jpg",
+          "price": 2690
+        }
+      ]
+    },
+    {
+      "name": "גזיבו - דגמי מתכת",
+      "items": [
+        {
+          "id": "express-3x3",
+          "name": "גזיבו 3×3 דגם אקספרס / G5 (מחיר ממוצע מההצעות)",
+          "description": "שלדת פלדה. רגל ריבועית. גג פוליאסטר 600D. מידה 3×3 מטר. צבעי גג: לבן, כחול, שחור, אדום, ירוק. ייבוא בלגיה.\n\n* זהו אותו דגם G5 - שמופיע בהצעות תחת השם \"אקספרס\". המחיר 1,100 ₪ הוא הממוצע שלקוחות חויבו בפועל ב-200 הצעות אחרונות. מחיר מחירון רשמי באתר easygazebo: 690 ₪.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/category-G5-1-700x700-Recovered3.3.png",
+          "price": 1100
+        },
+        {
+          "id": "g5-3x3",
+          "name": "גזיבו 3×3 דגם מתכת - G5",
+          "description": "שלדת פלדה. רגל ריבועית. גג פוליאסטר 600D. מחברי ניילון. צבעי גג זמינים: לבן, כחול, שחור, אדום, ירוק. צבעי דופן צד: לבן, כחול, שחור, אדום, ירוק, מודפס. ייבוא בלגיה. SKU: EG-4153.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/category-G5-1-700x700-Recovered3.3.png",
+          "url": "https://easygazebo.co.il/product/3x3-steel-g5/",
+          "price": 690
+        },
+        {
+          "id": "g6-2x2",
+          "name": "גזיבו 2×2 דגם מתכת פרופיל משושה - G6",
+          "description": "שלדת מתכת בפרופיל משושה. רגליים עבות. גג פוליאסטר 600D. מידה 2×2 מטר. אחריות שנה על השלדה כנגד פגמי יצור. ייבוא בלגיה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2024/06/category-G6-1-700x700-Recovered2X2.png",
+          "url": "https://easygazebo.co.il/product/g6_2x2m/",
+          "price": 1190
+        },
+        {
+          "id": "g6-3x3",
+          "name": "גזיבו 3×3 דגם מתכת פרופיל משושה - G6",
+          "description": "שלדת מתכת בפרופיל משושה. גג פוליאסטר 600D. מידה 3×3 מטר. אחריות שנה על השלדה. ייבוא בלגיה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2022/02/category-G5-1-700x700-Recovered85.png",
+          "url": "https://easygazebo.co.il/product/g6-3x3/",
+          "price": 1590
+        },
+        {
+          "id": "s8-3x3-winter",
+          "name": "גזיבו 3×3 לחורף דגם מתכת X-press S8",
+          "description": "שלדה ריבועית 32×32 מ\"מ עם ציפוי אנטי-חלודה. גגון אטום למים לחורף. ייבוא בלגיה (מותג מוביל באירופה).",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/10/s8-blue.png",
+          "url": "https://easygazebo.co.il/product/wintertent_3x3_s8/",
+          "price": 1750
+        }
+      ]
+    },
+    {
+      "name": "גזיבו - דגמי אלומיניום מקצועיים",
+      "items": [
+        {
+          "id": "g7-1.5x1.5-printed",
+          "name": "גזיבו 1.5×1.5 דגם G7 - מודפס",
+          "description": "שלדת אלומיניום בפרופיל משושה 40 מ\"מ. גג פוליאסטר 600D. מידה 1.5×1.5 מטר. אפשרויות הדפסה: גג + קיר אחורי, גג + קירות, לוגו על משולש, גג מלא מודפס. שנת אחריות על השלדה. ייבוא בלעדי בלגיה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2023/04/99999.png",
+          "url": "https://easygazebo.co.il/product/g7-1-5m/",
+          "price": 1290
+        },
+        {
+          "id": "g7-3x3",
+          "name": "גזיבו 3×3 דגם אלומיניום מקצועי - G7",
+          "description": "שלדת אלומיניום בפרופיל משושה 40 מ\"מ. גג פוליאסטר 600D. מידה 3×3 מטר. שנת אחריות על השלדה כנגד פגמי יצור. ייבוא בלעדי בלגיה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/G7-ממותג.png",
+          "url": "https://easygazebo.co.il/product/3x3-%D7%93%D7%92%D7%9D-heavy-duty-aluminium-g7/",
+          "price": 1884
+        },
+        {
+          "id": "g7-3x3-printed",
+          "name": "גזיבו 3×3 דגם אלומיניום G7 - מודפס",
+          "description": "שלדת אלומיניום פרופיל משושה 40 מ\"מ + גג פוליאסטר 600D + הדפסה דיגיטלית. אפשרויות: גג + קיר אחורי / גג + 2 קירות / גג + 3 קירות / גג מלא מודפס / לוגו על משולש / גג + סינר מודפס. מידה 3×3 מטר. שנת אחריות על השלדה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/G7-ממותג.png",
+          "url": "https://easygazebo.co.il/product/3x3-pro-printed/",
+          "price": 1990
+        },
+        {
+          "id": "g7-3x4.5-printed",
+          "name": "גזיבו 3×4.5 דגם אלומיניום G7 - מודפס",
+          "description": "שלדת אלומיניום פרופיל משושה 40 מ\"מ. גג פוליאסטר 600D מודפס דיגיטלי. מידה 3×4.5 מטר. אותן אפשרויות הדפסה כמו 3×3. שנת אחריות על השלדה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/7777777777777777777.png",
+          "url": "https://easygazebo.co.il/product/3x4-5-printed/",
+          "price": 3190
+        },
+        {
+          "id": "g7-3x6",
+          "name": "גזיבו 3×6 דגם אלומיניום מקצועי - G7",
+          "description": "שלדת אלומיניום פרופיל משושה. גג פוליאסטר 600D. מידה 3×6 מטר. שנת אחריות על השלדה. ייבוא בלגיה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/category-G5-1-700x700-Recovered88888884515.png",
+          "url": "https://easygazebo.co.il/product/3x6-%D7%93%D7%92%D7%9D-heavy-duty-aluminium-g7/",
+          "price": 3990
+        },
+        {
+          "id": "g8-3x3",
+          "name": "גזיבו 3×3 דגם אלומיניום מקצועי - G8",
+          "description": "שלדת אלומיניום T5 6005. מחברי אלומיניום. גג פוליאסטר 600D. מידה 3×3 מטר. 3 שנות אחריות על המרכב. ייבוא בלגיה (EASYSCREEN).",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/04/category-G5-1-700x700-Recovered.png",
+          "url": "https://easygazebo.co.il/product/g8-3x3-pro/",
+          "price": 2790
+        },
+        {
+          "id": "g8-3x4.5-winter",
+          "name": "גזיבו 3×4.5 לחורף דגם אלומיניום מקצועי - G8",
+          "description": "שלדת אלומיניום T5 6005. גגון אטום למים לחורף. מידה 3×4.5 מטר. 3 שנות אחריות. ייבוא בלגיה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/04/category-G5-1-700x700-Recovered.png",
+          "url": "https://easygazebo.co.il/product/3x4-5-%D7%93%D7%92%D7%9D-%D7%90%D7%9C%D7%95%D7%9E%D7%99%D7%A0%D7%99%D7%95%D7%9D-%D7%9E%D7%A7%D7%A6%D7%95%D7%A2%D7%99-g8-2/",
+          "price": 4948
+        },
+        {
+          "id": "g8-3x6-winter",
+          "name": "גזיבו 3×6 לחורף דגם אלומיניום מקצועי - G8",
+          "description": "שלדת אלומיניום T5 6005. גגון אטום למים לחורף. מידה 3×6 מטר. 3 שנות אחריות. ייבוא בלגיה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/04/category-G5-1-700x700-Recovered.png",
+          "url": "https://easygazebo.co.il/product/3x6-%D7%92%D7%96%D7%99%D7%91%D7%95-%D7%9C%D7%97%D7%95%D7%A8%D7%A3-%D7%93%D7%92%D7%9D-%D7%90%D7%9C%D7%95%D7%9E%D7%99%D7%A0%D7%99%D7%95%D7%9D-%D7%9E%D7%A7%D7%A6%D7%95%D7%A2%D7%99-g8/",
+          "price": 6680
+        },
+        {
+          "id": "g8-4x4-printed",
+          "name": "גזיבו 4×4 דגם אלומיניום מקצועי G8 - מודפס",
+          "description": "שלדת אלומיניום T5 6005. מחברי אלומיניום. גג פוליאסטר 600D עם הדפסה מותאמת אישית. מידה 4×4 מטר. דגם EASYSCREEN, ייבוא בלגיה. 3 שנות אחריות.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2019/07/ממותג-G8.png",
+          "url": "https://easygazebo.co.il/product/aluminum-4x4m-tent/",
+          "price": 5534
+        }
+      ]
+    },
+    {
+      "name": "מיתוג והדפסה (תוספת לגזיבו)",
+      "items": [
+        {
+          "id": "sub-flap",
+          "name": "סובלימציה - הדפסת לוגו דופן תחתונה גגון (לדופן)",
+          "description": "הדפסת סובלימציה (CMYK) על דופן תחתונה של גגון, על בד פוליאסטר. מידה מקסימלית להדפסה אחת: 18×90 ס\"מ. תמחור ליחידה (4 דפנות בגזיבו = 4 יחידות = 640 ₪).",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/Gazebo-with-separate-valance-1000x1333.jpg",
+          "price": 160
+        },
+        {
+          "id": "sub-roof-tri",
+          "name": "סובלימציה - הדפסת משולש גג",
+          "description": "הדפסת סובלימציה על משולש בחלק העליון של הגג. מידה: 3.0×2.0 מטר. בד פוליאסטר. הדפסה CMYK.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/lapierre.jpg",
+          "price": 300
+        },
+        {
+          "id": "satin-canopy",
+          "name": "מיתוג גגון מלא - בד סאטן/הדפסה דיגיטלית",
+          "description": "הדפסה דיגיטלית מלאה על כל הגגון (כל ה-9 מ\"ר בגזיבו 3×3). בד סאטן או פוליאסטר 600D. תמחור לפי מ\"ר, מחיר בסיס ליחידת גזיבו 3×3.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/01/G7-3x45-bolle-2-1000x1000.jpg",
+          "price": 350
+        },
+        {
+          "id": "satin-back",
+          "name": "מיתוג גב אחורי - בד סאטן/הדפסה דיגיטלית",
+          "description": "הדפסה דיגיטלית מלאה על קיר גב אחורי. מידה: 3.0×2.1 מטר (גזיבו 3×3). בד סאטן/פוליאסטר. כולל סקוטש לחיבור לגזיבו.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2024/10/straight-wall-127-600x600.jpg",
+          "price": 350
+        },
+        {
+          "id": "satin-side",
+          "name": "מיתוג דופן צד - בד סאטן/הדפסה דיגיטלית (לדופן)",
+          "description": "הדפסה דיגיטלית מלאה על דופן צד. מידה: 3.0×2.1 מטר (גזיבו 3×3). בד סאטן/פוליאסטר. כולל סקוטש. תמחור לדופן.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2024/10/Curved-Wall-5-600x600.jpg",
+          "price": 350
+        },
+        {
+          "id": "back-mesh-full",
+          "name": "הדפסת קיר גב מלא על בד רשת אוורירי",
+          "description": "קיר גב מודפס מלא על בד רשת (mesh). חורי רשת מאפשרים זרימת אוויר ומפחיתים עומס רוח. מידה 3.0×2.1 מטר. הדפסה CMYK.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2024/10/straight-wall-131-600x600.jpg",
+          "price": 450
+        },
+        {
+          "id": "back-opaque-full",
+          "name": "הדפסת קיר גב מלא על בד אטום",
+          "description": "קיר גב מודפס מלא על בד אטום D600 - חוסם רוח, אור ומבט. מידה 3.0×2.1 מטר. הדפסה דיגיטלית CMYK. כולל סקוטש.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2024/10/straight-wall-132-600x600.jpg",
+          "price": 500
+        },
+        {
+          "id": "side-d600-3m",
+          "name": "הדפסת בד צד D600 - גזיבו 3 מטר (כולל סקוטש)",
+          "description": "בד צד פוליאסטר D600 (אטום, עמיד) באורך 3 מטר. הדפסה דיגיטלית CMYK מלאה. כולל תופסני סקוטש בהתאמה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2024/10/straight-wall-140-600x600.jpg",
+          "price": 350
+        },
+        {
+          "id": "side-d600-6m",
+          "name": "הדפסת בד צד D600 - גזיבו 6 מטר (כולל סקוטש)",
+          "description": "בד צד פוליאסטר D600 באורך 6 מטר. הדפסה דיגיטלית CMYK מלאה. כולל תופסני סקוטש.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2024/10/C-shaped-Wall-1-600x600.jpg",
+          "price": 700
+        }
+      ]
+    },
+    {
+      "name": "אביזרים",
+      "items": [
+        {
+          "id": "weights-8kg-x4",
+          "name": "סט 4 משקולות 8 ק\"ג",
+          "description": "4 משקולות מתכת 8 ק\"ג כל אחת (סה\"כ 32 ק\"ג). חיבור לרגלי הגזיבו. מתאים לעיגון גזיבו 3×3 בתנאים רגילים.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/%D7%A9%D7%98-%D7%9E%D7%A9%D7%A7%D7%95%D7%9C%D7%AA-4-8.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-4-%D7%9E%D7%A9%D7%A7%D7%95%D7%9C%D7%95%D7%AA-8-%D7%A7%D7%92/",
+          "price": 480
+        },
+        {
+          "id": "weights-8kg-x6",
+          "name": "סט 6 משקולות 8 ק\"ג",
+          "description": "6 משקולות מתכת 8 ק\"ג כל אחת (סה\"כ 48 ק\"ג). מתאים לגזיבו 3×6 (6 רגליים).",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/%D7%A1%D7%98-6-%D7%9E%D7%A9%D7%A7%D7%95%D7%9C%D7%AA.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-6-%D7%9E%D7%A9%D7%A7%D7%95%D7%9C%D7%95%D7%AA-8-%D7%A7%D7%92/",
+          "price": 720
+        },
+        {
+          "id": "weights-15kg-x4",
+          "name": "סט 4 משקולות 15 ק\"ג",
+          "description": "4 משקולות מתכת 15 ק\"ג כל אחת (סה\"כ 60 ק\"ג). עיגון מוגבר לרוחות חזקות.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/%D7%9E%D7%A9%D7%A7%D7%95%D7%9C%D7%AA-4.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-4-%D7%9E%D7%A9%D7%A7%D7%95%D7%9C%D7%95%D7%AA-15-%D7%A7%D7%92/",
+          "price": 936
+        },
+        {
+          "id": "weights-15kg-x6",
+          "name": "סט 6 משקולות 15 ק\"ג",
+          "description": "6 משקולות מתכת 15 ק\"ג כל אחת (סה\"כ 90 ק\"ג). מתאים לגזיבו 3×6 בתנאים קשים.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/%D7%9E%D7%A9%D7%A7%D7%95%D7%9C%D7%95%D7%AA-6.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-6-%D7%9E%D7%A9%D7%A7%D7%95%D7%9C%D7%95%D7%AA-15-%D7%A7%D7%92/",
+          "price": 1400
+        },
+        {
+          "id": "sandbags-x4",
+          "name": "סט 4 שקי חול",
+          "description": "4 שקי חול ריקים (החול מתמלא במקום). פתרון עיגון נייד וזול. ללא חול - הלקוח ממלא בעצמו.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/%D7%A9%D7%A7%D7%99-%D7%97%D7%95%D7%9C.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-4-%D7%A9%D7%A7%D7%99-%D7%97%D7%95%D7%9C/",
+          "price": 199
+        },
+        {
+          "id": "sandbags-x6",
+          "name": "סט 6 שקי חול",
+          "description": "6 שקי חול ריקים. מתאים לגזיבו 3×6 (6 רגליים). ללא חול.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/%D7%A9%D7%A7%D7%99-%D7%97%D7%95%D7%9C-6.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-6-%D7%A9%D7%A7%D7%99-%D7%97%D7%95%D7%9C/",
+          "price": 298
+        },
+        {
+          "id": "wheels-x4",
+          "name": "סט 4 גלגלים",
+          "description": "4 גלגלים להרכבה על תיק נסיעה. מתאים לתיקי 3×3 ו-3×4.5.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/%D7%92%D7%9C%D7%92%D7%9C%D7%99%D7%9D.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-%D7%A9%D7%9C-4-%D7%92%D7%9C%D7%92%D7%9C%D7%99%D7%9D/",
+          "price": 249
+        },
+        {
+          "id": "wheels-x6",
+          "name": "סט 6 גלגלים",
+          "description": "6 גלגלים להרכבה על תיק נסיעה. מתאים לתיק 3×6.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/%D7%92%D7%9C%D7%92%D7%9C%D7%99%D7%9D-6.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-6-%D7%92%D7%9C%D7%92%D7%9C%D7%99%D7%9D/",
+          "price": 373
+        },
+        {
+          "id": "bag-3x3",
+          "name": "תיק נשיאה עם גלגלים לגזיבו 3×3 מטר",
+          "description": "תיק PVC עם גלגלים. מותאם לגזיבו 3×3 מקופל. כולל ידית טלסקופית.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/4.5x3-G8-%D7%90%D7%93%D7%95%D7%9D-1000x1000-1.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%AA%D7%99%D7%A7-%D7%A0%D7%A9%D7%99%D7%90%D7%94-%D7%A2%D7%9D-%D7%92%D7%9C%D7%92%D7%9C%D7%99%D7%9D-%D7%9C%D7%92%D7%96%D7%99%D7%91%D7%95-33-%D7%9E%D7%98%D7%A8/",
+          "price": 290
+        },
+        {
+          "id": "bag-3x4.5",
+          "name": "תיק נשיאה עם גלגלים לגזיבו 3×4.5 מטר",
+          "description": "תיק PVC עם גלגלים. מותאם לגזיבו 3×4.5 מקופל. כולל ידית טלסקופית.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/4.5x3-G8-%D7%90%D7%93%D7%95%D7%9D-1000x1000-1.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%AA%D7%99%D7%A7-%D7%A0%D7%A9%D7%99%D7%90%D7%94-%D7%A2%D7%9D-%D7%92%D7%9C%D7%92%D7%9C%D7%99%D7%9D-%D7%9C%D7%92%D7%96%D7%99%D7%91%D7%95-4-53-%D7%9E%D7%98%D7%A8/",
+          "price": 320
+        },
+        {
+          "id": "bag-3x6",
+          "name": "תיק נשיאה עם גלגלים לגזיבו 3×6 מטר",
+          "description": "תיק PVC עם גלגלים. מותאם לגזיבו 3×6 מקופל. כולל ידית טלסקופית.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/4.5x3-G8-%D7%90%D7%93%D7%95%D7%9D-1000x1000-1.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%AA%D7%99%D7%A7-%D7%A0%D7%A9%D7%99%D7%90%D7%94-%D7%A2%D7%9D-%D7%92%D7%9C%D7%92%D7%9C%D7%99%D7%9D-%D7%9C%D7%92%D7%96%D7%99%D7%91%D7%95-63-%D7%9E%D7%98%D7%A8/",
+          "price": 490
+        },
+        {
+          "id": "pegs-basic",
+          "name": "סט דוקרנים וחבלים בסיסי",
+          "description": "דוקרני קרקע (פלדה) + חבלי ניילון. לקיבוע גזיבו לקרקע אדמה/חצץ. סט בסיסי.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/spike-basic.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-%D7%93%D7%95%D7%A7%D7%A8%D7%A0%D7%99%D7%9D-%D7%95%D7%97%D7%91%D7%9C%D7%99%D7%9D-%D7%91%D7%A1%D7%99%D7%A1%D7%99/",
+          "price": 80
+        },
+        {
+          "id": "pegs-pro",
+          "name": "סט דוקרנים וחבלים מקצועי",
+          "description": "דוקרני פלדה עבים + חבלים בעובי מקצועי. לקיבוע מוגבר באירועים ארוכי טווח.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/spike-pro-2.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-%D7%93%D7%95%D7%A7%D7%A8%D7%A0%D7%99%D7%9D-%D7%95%D7%97%D7%91%D7%9C%D7%99%D7%9D-%D7%9E%D7%A7%D7%A6%D7%95%D7%A2%D7%99/",
+          "price": 60
+        },
+        {
+          "id": "gutter-3m",
+          "name": "מרזב 3 מטר",
+          "description": "מרזב פוליאסטר/PVC באורך 3 מטר. לחיבור בין שני גזיבויים סמוכים. מנקז מי גשם בתפר ביניהם.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/%D7%9E%D7%A8%D7%96%D7%91-3-%D7%9E%D7%98%D7%A8.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%9E%D7%A8%D7%96%D7%91-3-%D7%9E%D7%98%D7%A8/",
+          "price": 90
+        },
+        {
+          "id": "led-set-2",
+          "name": "סט 2 תאורות לד לקיר/דוכן",
+          "description": "2 פרויקטורי LED. הספק גבוה. צריכת חשמל נמוכה. כולל מתפסים לחיבור לקיר חסויות / שלדת גזיבו.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2025/02/%D7%A1%D7%98-2-%D7%AA%D7%90%D7%95%D7%A8%D7%95%D7%AA-%D7%9C%D7%93-%D7%9C%D7%A7%D7%99%D7%A8-%D7%A4%D7%A8%D7%A1%D7%95%D7%9D-%D7%A7%D7%99%D7%A8-%D7%97%D7%A1%D7%95%D7%99%D7%95%D7%AA.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%A1%D7%98-2-%D7%AA%D7%90%D7%95%D7%A8%D7%95%D7%AA-%D7%9C%D7%93-%D7%9C%D7%A7%D7%99%D7%A8-%D7%A4%D7%A8%D7%A1%D7%95%D7%9D-%D7%A7%D7%99%D7%A8-%D7%97%D7%A1%D7%95%D7%99%D7%95%D7%AA/",
+          "price": 700
+        },
+        {
+          "id": "led-portable",
+          "name": "תאורת חפ\"ק ניידת",
+          "description": "תאורת LED ניידת עם פאנל סולארי לטעינה. כוללת חצובה (סטנד) + תיק נשיאה. עובדת ללא חיבור לחשמל.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2024/02/Menura-01-1000x1000.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%9E%D7%A0%D7%95%D7%A8%D7%AA-%D7%94%D7%A9%D7%98%D7%97/",
+          "price": 690
+        },
+        {
+          "id": "beach-chair",
+          "name": "כסא חוף פרסומי מודפס (מינ' 5 יח')",
+          "description": "כסא עץ מתקפל + בד ניתן להחלפה. הדפסה דיגיטלית CMYK על הבד. מינימום הזמנה: 5 יח'. מחיר ליחידה.",
+          "image": "https://easygazebo.co.il/wp-content/uploads/2021/04/chairprint-1000x1000.jpg",
+          "url": "https://easygazebo.co.il/product/%D7%9B%D7%A1%D7%90-%D7%97%D7%95%D7%A3-%D7%A4%D7%A8%D7%A1%D7%95%D7%9E%D7%99-%D7%9E%D7%95%D7%93%D7%A4%D7%A1/",
+          "price": 540
+        }
+      ]
+    }
+  ]
+};
+    </script>
+    <script>
+"use strict";
+
+const fmt = new Intl.NumberFormat('he-IL', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+});
+
+const state = {
+    catalog: null,
+    quantities: new Map(),
+    sectionsByIndex: [],     // DOM <section> per category index
+    itemRowsByIndex: [],     // array of {row, name, desc, item} per category index
+    collapsedDefault: [],    // bool per category, true = collapsed by default
+};
+
+function totalNIS() {
+    if (!state.catalog) return 0;
+    let sum = 0;
+    for (const cat of state.catalog.categories) {
+        for (const item of cat.items) {
+            const q = state.quantities.get(item.id) || 0;
+            sum += q * item.price;
+        }
+    }
+    return sum;
+}
+
+function renderTotal() {
+    const currency = state.catalog?.currency || '₪';
+    document.getElementById('total').textContent = `${fmt.format(totalNIS())} ${currency}`;
+}
+
+function slugifyAnchor(s) {
+    return 'cat-' + Array.from(s).map(c => c.charCodeAt(0).toString(36)).join('').slice(0, 20);
+}
+
+function renderItem(item, currency) {
+    const row = document.createElement('div');
+    row.className = 'item';
+
+    // Image (or placeholder)
+    const imageBox = document.createElement('div');
+    imageBox.className = 'item-image';
+    if (item.image) {
+        const img = document.createElement('img');
+        img.src = item.image;
+        img.alt = item.name;
+        img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+        img.onerror = () => {
+            img.remove();
+            imageBox.classList.add('placeholder');
+            imageBox.classList.remove('clickable');
+            imageBox.textContent = '🏕';
+        };
+        imageBox.appendChild(img);
+        imageBox.classList.add('clickable');
+        imageBox.addEventListener('click', () => openLightbox(item.image, item.name));
+    } else if (item.id && item.id.startsWith('pkg-')) {
+        imageBox.classList.add('placeholder');
+        imageBox.textContent = '📦';
+    } else {
+        imageBox.classList.add('placeholder');
+        imageBox.textContent = '🎨';
+    }
+
+    // Info: name + description + (optional) link
+    const info = document.createElement('div');
+    info.className = 'item-info';
+
+    const name = document.createElement('div');
+    name.className = 'item-name';
+    name.textContent = item.name;
+    info.appendChild(name);
+
+    if (item.description) {
+        const desc = document.createElement('div');
+        desc.className = 'item-desc';
+        const lines = item.description.split('\n');
+        lines.forEach((line, i) => {
+            if (i > 0) desc.appendChild(document.createElement('br'));
+            desc.appendChild(document.createTextNode(line));
+        });
+        info.appendChild(desc);
+    }
+
+    if (item.url) {
+        const link = document.createElement('a');
+        link.className = 'item-link';
+        link.href = item.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'פרטים באתר ↗';
+        info.appendChild(link);
+    }
+
+    // Price
+    const price = document.createElement('div');
+    price.className = 'item-price';
+    price.textContent = `${fmt.format(item.price)} ${currency}`;
+
+    // Quantity
+    const qty = document.createElement('div');
+    qty.className = 'qty';
+
+    const minus = document.createElement('button');
+    minus.type = 'button';
+    minus.textContent = '−';
+
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.value = '0';
+    input.dataset.itemId = item.id;
+    input.setAttribute('aria-label', `כמות עבור ${item.name}`);
+
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.textContent = '+';
+
+    const setValue = (v) => {
+        const n = Math.max(0, Number.isFinite(v) ? Math.floor(v) : 0);
+        input.value = String(n);
+        state.quantities.set(item.id, n);
+        renderTotal();
+    };
+
+    minus.addEventListener('click', () => setValue((Number(input.value) || 0) - 1));
+    plus.addEventListener('click', () => setValue((Number(input.value) || 0) + 1));
+    input.addEventListener('input', () => setValue(Number(input.value)));
+
+    qty.append(minus, input, plus);
+    row.append(imageBox, info, price, qty);
+    return row;
+}
+
+function renderCatalog() {
+    const root = document.getElementById('catalog');
+    root.innerHTML = '';
+    const currency = state.catalog.currency || '₪';
+    state.sectionsByIndex = [];
+    state.itemRowsByIndex = [];
+    state.collapsedDefault = [];
+
+    state.catalog.categories.forEach((cat, idx) => {
+        const section = document.createElement('section');
+        section.className = 'category';
+        section.id = slugifyAnchor(cat.name);
+
+        const h2 = document.createElement('h2');
+        h2.innerHTML = `<span class="cat-name"></span><span class="toggle">▼</span>`;
+        h2.querySelector('.cat-name').textContent = `${cat.name} (${cat.items.length})`;
+
+        // First two categories (packages) expanded by default; rest collapsed
+        const collapsed = idx >= 2;
+        state.collapsedDefault.push(collapsed);
+        if (collapsed) section.classList.add('collapsed');
+
+        h2.addEventListener('click', () => section.classList.toggle('collapsed'));
+        section.appendChild(h2);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'items-wrap';
+        const rows = [];
+        for (const item of cat.items) {
+            const row = renderItem(item, currency);
+            wrap.appendChild(row);
+            rows.push({ row, item });
+        }
+        section.appendChild(wrap);
+        root.appendChild(section);
+
+        state.sectionsByIndex.push(section);
+        state.itemRowsByIndex.push(rows);
+    });
+
+    renderCategoryNav();
+}
+
+function renderCategoryNav() {
+    const nav = document.getElementById('category-nav');
+    nav.innerHTML = '';
+    state.catalog.categories.forEach((cat, idx) => {
+        const link = document.createElement('a');
+        link.href = `#${state.sectionsByIndex[idx].id}`;
+        link.innerHTML = `<span class="cat-label"></span><span class="count"></span>`;
+        link.querySelector('.cat-label').textContent = cat.name.split(' - ')[0].split(' (')[0];
+        link.querySelector('.count').textContent = `(${cat.items.length})`;
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const section = state.sectionsByIndex[idx];
+            section.classList.remove('collapsed');
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        nav.appendChild(link);
+    });
+}
+
+function applySearch(query) {
+    const q = query.trim().toLowerCase();
+    document.getElementById('clear-search').hidden = q.length === 0;
+
+    if (!q) {
+        // Restore default state
+        state.itemRowsByIndex.forEach(rows => {
+            rows.forEach(({ row }) => row.hidden = false);
+        });
+        state.sectionsByIndex.forEach((section, idx) => {
+            section.hidden = false;
+            // Restore default collapse state
+            section.classList.toggle('collapsed', state.collapsedDefault[idx]);
+        });
+        removeNoResults();
+        return;
+    }
+
+    let totalMatches = 0;
+    state.itemRowsByIndex.forEach((rows, idx) => {
+        let visibleInCat = 0;
+        rows.forEach(({ row, item }) => {
+            const hay = (item.name + ' ' + (item.description || '')).toLowerCase();
+            const hit = hay.includes(q);
+            row.hidden = !hit;
+            if (hit) visibleInCat++;
+        });
+        const section = state.sectionsByIndex[idx];
+        if (visibleInCat === 0) {
+            section.hidden = true;
+        } else {
+            section.hidden = false;
+            section.classList.remove('collapsed');  // expand to show hits
+            totalMatches += visibleInCat;
+        }
+    });
+
+    if (totalMatches === 0) showNoResults(query);
+    else removeNoResults();
+}
+
+function showNoResults(query) {
+    removeNoResults();
+    const div = document.createElement('div');
+    div.className = 'no-results';
+    div.id = 'no-results';
+    div.textContent = `אין תוצאות עבור "${query}"`;
+    document.getElementById('catalog').appendChild(div);
+}
+
+function removeNoResults() {
+    const el = document.getElementById('no-results');
+    if (el) el.remove();
+}
+
+function openLightbox(src, caption) {
+    const box = document.getElementById('lightbox');
+    box.querySelector('.lightbox-image').src = src;
+    box.querySelector('.lightbox-image').alt = caption || '';
+    box.querySelector('.lightbox-caption').textContent = caption || '';
+    box.hidden = false;
+    document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+    const box = document.getElementById('lightbox');
+    box.hidden = true;
+    box.querySelector('.lightbox-image').src = '';
+    document.body.style.overflow = '';
+}
+
+function initLightbox() {
+    const box = document.getElementById('lightbox');
+    box.addEventListener('click', (e) => {
+        if (e.target === box || e.target.classList.contains('lightbox-close')) {
+            closeLightbox();
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !box.hidden) closeLightbox();
+    });
+}
+
+function showError(err) {
+    const root = document.getElementById('catalog');
+    root.innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'error';
+    div.textContent = `שגיאה בטעינת הקטלוג:\n${err}`;
+    root.appendChild(div);
+}
+
+function resetAll() {
+    state.quantities.clear();
+    for (const input of document.querySelectorAll('.qty input')) {
+        input.value = '0';
+    }
+    renderTotal();
+}
+
+function initSearch() {
+    const input = document.getElementById('search');
+    const clearBtn = document.getElementById('clear-search');
+    let timer = null;
+    input.addEventListener('input', () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => applySearch(input.value), 80);
+    });
+    clearBtn.addEventListener('click', () => {
+        input.value = '';
+        applySearch('');
+        input.focus();
+    });
+}
+
+function init() {
+    document.getElementById('reset').addEventListener('click', resetAll);
+    initLightbox();
+    initSearch();
+    try {
+        state.catalog = window.CATALOG;
+        renderCatalog();
+        renderTotal();
+    } catch (err) {
+        showError(err.message || String(err));
+    }
+}
+
+init();
+
+    </script>
+</body>
+</html>
